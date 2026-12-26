@@ -1,0 +1,11 @@
+{
+  "autonomous-perfection-stop-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/stop-check.py",
+        "timeout": 120
+      }
+    ]
+  }
+}

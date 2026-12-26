@@ -1,0 +1,6 @@
+{
+  "name": "autonomous-perfection",
+  "version": "1.1.1",
+  "displayName": "Autonomous Perfection",
+  "description": "Global rules, Stop hook, and Open-Skydive MCP integration enforcing high-quality execution, self-verification, atomic git commits, WORKLOG.md journaling, and completion of scaling/next/optional tasks."
+}
