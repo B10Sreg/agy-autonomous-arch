@@ -27,3 +27,14 @@
 - Опубликовать репозиторий на GitHub через `gh repo create` (после проверки авторизации `gh auth status`).
 - Опционально: добавить GitHub Actions CI-workflow для прогона `./scripts/verify.sh` на push/PR.
 - Опционально: добавить `PKGBUILD` для локальной установки через `makepkg -si`.
+
+## 2026-12-26T06:03:15Z — Публикация репозитория на GitHub
+
+### Коммиты
+- `2ae0a05` — `feat: add Arch installer, autonomous-perfection plugin, and picom patcher`
+- `10e1a4f` — `test: add unit and end-to-end installer tests`
+- `1d52587` — `docs: add README and WORKLOG`
+
+### Публикация
+- Создан публичный репозиторий: `https://github.com/B10Sreg/agy-autonomous-arch` (ветка `main`).
+- Первый `gh repo create --push` завис из-за глобального правила `url.git@github.com:.insteadof=https://github.com/` (ожидание интерактивного SSH); зависшая задача отменена, отправка выполнена неинтерактивно по HTTPS через `gh auth git-credential` (`GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0`).
