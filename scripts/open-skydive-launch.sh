@@ -10,7 +10,10 @@ if [ ! -d "$SKYDIVE_DIR" ]; then
 fi
 
 export DISPLAY="${DISPLAY:-:0}"
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:$PATH"
 
 cd "$SKYDIVE_DIR"
+if [ -x "$SKYDIVE_DIR/node_modules/.bin/electron" ]; then
+  exec "$SKYDIVE_DIR/node_modules/.bin/electron" . "$@"
+fi
 exec npm start "$@"

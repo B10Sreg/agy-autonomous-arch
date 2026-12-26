@@ -6,6 +6,9 @@ PLUGIN_NAME="autonomous-perfection"
 PLUGIN_SRC="$SCRIPT_DIR/plugin/$PLUGIN_NAME"
 PLUGIN_DIR="$HOME/.gemini/config/plugins/$PLUGIN_NAME"
 LAUNCHER_DST="$HOME/.local/bin/open-skydive-desktop"
+DESKTOP_DST="$HOME/.local/share/applications/open-skydive.desktop"
+ICON_SVG_DST="$HOME/.local/share/icons/hicolor/scalable/apps/open-skydive.svg"
+ICON_PNG_DST="$HOME/.local/share/icons/hicolor/512x512/apps/open-skydive.png"
 SKYDIVE_REPO="https://github.com/Valen-Team/open-skydive.git"
 
 SKYDIVE_DIR="$HOME/open-skydive"
@@ -160,7 +163,7 @@ run_verify() {
   done
 
   local tf
-  for tf in "$PLUGIN_DIR/mcp_config.json" "$PLUGIN_DIR/rules/AGENTS.md" "$LAUNCHER_DST"; do
+  for tf in "$PLUGIN_DIR/mcp_config.json" "$PLUGIN_DIR/rules/AGENTS.md" "$LAUNCHER_DST" "$DESKTOP_DST"; do
     if [ -f "$tf" ]; then
       if grep -qE '__[A-Z0-9_]+__' "$tf"; then
         echo "[FAIL] unresolved placeholder in: $tf" >&2
@@ -175,6 +178,21 @@ run_verify() {
     echo "[OK]   launcher executable: $LAUNCHER_DST"
   else
     echo "[FAIL] launcher missing or not executable: $LAUNCHER_DST" >&2
+    failed=1
+  fi
+
+  if [ -f "$DESKTOP_DST" ]; then
+    echo "[OK]   desktop entry exists: $DESKTOP_DST"
+    if command -v desktop-file-validate >/dev/null 2>&1; then
+      if desktop-file-validate "$DESKTOP_DST" >/dev/null 2>&1; then
+        echo "[OK]   desktop entry valid: $DESKTOP_DST"
+      else
+        echo "[FAIL] invalid desktop entry: $DESKTOP_DST" >&2
+        failed=1
+      fi
+    fi
+  else
+    echo "[FAIL] desktop entry missing: $DESKTOP_DST" >&2
     failed=1
   fi
 
@@ -233,11 +251,20 @@ run_uninstall() {
   if [ "$DRY_RUN" -eq 1 ]; then
     echo "[dry-run] would remove $PLUGIN_DIR"
     echo "[dry-run] would remove $LAUNCHER_DST"
+    echo "[dry-run] would remove $DESKTOP_DST"
+    echo "[dry-run] would remove $ICON_SVG_DST"
+    echo "[dry-run] would remove $ICON_PNG_DST"
   else
     rm -rf "$PLUGIN_DIR"
-    rm -f "$LAUNCHER_DST"
+    rm -f "$LAUNCHER_DST" "$DESKTOP_DST" "$ICON_SVG_DST" "$ICON_PNG_DST"
+    if command -v update-desktop-database >/dev/null 2>&1; then
+      update-desktop-database -q "$HOME/.local/share/applications" >/dev/null 2>&1 || true
+    fi
     echo "[removed] $PLUGIN_DIR"
     echo "[removed] $LAUNCHER_DST"
+    echo "[removed] $DESKTOP_DST"
+    echo "[removed] $ICON_SVG_DST"
+    echo "[removed] $ICON_PNG_DST"
   fi
 
   local picom_files=()
@@ -352,12 +379,14 @@ fi
 # Step 3: Install global Antigravity plugin & launcher
 echo "==> Step 3/4: Installing global plugin $PLUGIN_NAME into $PLUGIN_DIR"
 if [ "$DRY_RUN" -eq 1 ]; then
-  echo "[dry-run] mkdir -p $PLUGIN_DIR/rules $PLUGIN_DIR/scripts $HOME/.local/bin"
+  echo "[dry-run] mkdir -p $PLUGIN_DIR/rules $PLUGIN_DIR/scripts $HOME/.local/bin $HOME/.local/share/applications"
   echo "[dry-run] install plugin.json, hooks.json, stop-check.py, AGENTS.md, mcp_config.json"
   echo "[dry-run] render mcp_config.json with node=$NODE_BIN mcp=$SKYDIVE_DIR/desktop/mcp.mjs ocr=$OCR_LANG"
   echo "[dry-run] install launcher $LAUNCHER_DST"
+  echo "[dry-run] install desktop entry $DESKTOP_DST"
+  echo "[dry-run] install icons $ICON_SVG_DST and $ICON_PNG_DST (when present in $SKYDIVE_DIR/assets)"
 else
-  mkdir -p "$PLUGIN_DIR/rules" "$PLUGIN_DIR/scripts" "$HOME/.local/bin"
+  mkdir -p "$PLUGIN_DIR/rules" "$PLUGIN_DIR/scripts" "$HOME/.local/bin" "$HOME/.local/share/applications"
   cp "$PLUGIN_SRC/plugin.json" "$PLUGIN_DIR/plugin.json"
   cp "$PLUGIN_SRC/hooks.json" "$PLUGIN_DIR/hooks.json"
   cp "$PLUGIN_SRC/scripts/stop-check.py" "$PLUGIN_DIR/scripts/stop-check.py"
@@ -370,6 +399,8 @@ else
     "$PLUGIN_DIR/mcp_config.json" \
     "$SCRIPT_DIR/scripts/open-skydive-launch.sh" \
     "$LAUNCHER_DST" \
+    "$SCRIPT_DIR/scripts/open-skydive.desktop.tmpl" \
+    "$DESKTOP_DST" \
     "$NODE_BIN" \
     "$SKYDIVE_DIR" \
     "$OCR_LANG" <<'PYEOF'
@@ -384,6 +415,8 @@ from pathlib import Path
     mcp_dst,
     launcher_src,
     launcher_dst,
+    desktop_src,
+    desktop_dst,
     node_bin,
     skydive_dir,
     ocr_lang,
@@ -404,8 +437,34 @@ Path(mcp_dst).write_text(json.dumps(mcp_data, ensure_ascii=False, indent=2) + "\
 launcher_text = Path(launcher_src).read_text(encoding="utf-8")
 launcher_text = launcher_text.replace("__SKYDIVE_DIR__", skydive_dir)
 Path(launcher_dst).write_text(launcher_text, encoding="utf-8")
+
+def format_exec_path(path: str) -> str:
+    if any(ch.isspace() for ch in path) or any(ch in path for ch in ('"', "\\")):
+        escaped = path.replace("\\", "\\\\").replace('"', '\\"')
+        return f'"{escaped}"'
+    return path
+
+desktop_text = Path(desktop_src).read_text(encoding="utf-8")
+desktop_text = desktop_text.replace("__LAUNCHER_PATH__", format_exec_path(launcher_dst))
+Path(desktop_dst).write_text(desktop_text, encoding="utf-8")
 PYEOF
   chmod +x "$LAUNCHER_DST"
+  chmod 644 "$DESKTOP_DST"
+
+  if [ -f "$SKYDIVE_DIR/assets/icon.svg" ]; then
+    mkdir -p "$(dirname "$ICON_SVG_DST")"
+    cp "$SKYDIVE_DIR/assets/icon.svg" "$ICON_SVG_DST"
+  fi
+  if [ -f "$SKYDIVE_DIR/assets/icon.png" ]; then
+    mkdir -p "$(dirname "$ICON_PNG_DST")"
+    cp "$SKYDIVE_DIR/assets/icon.png" "$ICON_PNG_DST"
+  fi
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q "$HOME/.local/share/applications" >/dev/null 2>&1 || true
+  fi
+  if command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -f "$HOME/.local/share/icons/hicolor/index.theme" ]; then
+    gtk-update-icon-cache -q -f -t "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
+  fi
 
   if command -v agy >/dev/null 2>&1; then
     agy plugin validate "$PLUGIN_DIR" --strict

@@ -13,7 +13,7 @@
 2. **`Valen-Team/open-skydive`** (по умолчанию в `~/open-skydive`):
    - клонирование репозитория, `npm ci` и `npx install-electron`
    - опциональный голосовой пакет (`--with-speech`)
-   - лаунчер `~/.local/bin/open-skydive-desktop`
+   - лаунчер `~/.local/bin/open-skydive-desktop`, ярлык меню приложений `~/.local/share/applications/open-skydive.desktop` и иконки в `~/.local/share/icons/hicolor/{scalable,512x512}/apps/open-skydive.{svg,png}`
 3. **Глобальный плагин Antigravity `autonomous-perfection` (`1.1.1`)** в `~/.gemini/config/plugins/autonomous-perfection/`:
    - `rules/AGENTS.md` — правила качества, самопроверки, атомарных git-коммитов, ведения `WORKLOG.md`, проверки планов/опциональных задач и безопасной работы с `open-skydive`
    - `hooks.json` + `scripts/stop-check.py` — 5-ступенчатый `Stop`-хук:
@@ -56,7 +56,7 @@ cd agy-autonomous-arch
 | `--with-speech` | Дополнительно выполнить `npm run voice:install` |
 | `--dry-run` | Показать планируемые действия без изменения файлов |
 | `--verify` | Проверить текущую установку |
-| `--uninstall` | Удалить плагин и лаунчер и откатить правила `open-skydive` в `picom` (`open-skydive` репозиторий не удаляется) |
+| `--uninstall` | Удалить плагин, лаунчер, ярлык меню приложений, иконки и откатить правила `open-skydive` в `picom` (`open-skydive` репозиторий не удаляется) |
 
 ## После установки
 
@@ -69,7 +69,7 @@ cd agy-autonomous-arch
      ```sh
      pkill -x picom; sleep 0.3; picom -b --config ~/.config/picom/picom.conf
      ```
-2. **Запусти Open Skydive**:
+2. **Запусти Open Skydive** из меню приложений (**Open Skydive**) или из терминала:
    ```sh
    open-skydive-desktop
    ```
@@ -97,7 +97,7 @@ cd agy-autonomous-arch
 ./install.sh --uninstall
 ```
 
-Плагин и лаунчер будут удалены, а правила `open-skydive` аккуратно убраны из конфигов `picom` без потери остальных пользовательских настроек.
+Плагин, лаунчер, ярлык меню приложений и иконки будут удалены, а правила `open-skydive` аккуратно убраны из конфигов `picom` без потери остальных пользовательских настроек.
 
 ## Лицензия
 

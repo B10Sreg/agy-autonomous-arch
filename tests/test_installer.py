@@ -257,6 +257,9 @@ class InstallerEndToEndTests(unittest.TestCase):
         self.skydive = self.fake_home / "open-skydive"
         (self.skydive / "desktop").mkdir(parents=True)
         (self.skydive / "desktop" / "mcp.mjs").write_text("#!/usr/bin/env node\nconsole.log('{}')\n", encoding="utf-8")
+        (self.skydive / "assets").mkdir(parents=True)
+        (self.skydive / "assets" / "icon.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>\n", encoding="utf-8")
+        (self.skydive / "assets" / "icon.png").write_bytes(b"\x89PNG\r\n\x1a\n")
         picom_dir = self.fake_home / ".config" / "picom"
         picom_dir.mkdir(parents=True)
         self.picom_conf = picom_dir / "picom.conf"
@@ -281,7 +284,13 @@ class InstallerEndToEndTests(unittest.TestCase):
         dry = self._run_install("--dry-run", "--skip-pacman", "--skip-desktop", "--skydive-dir", str(self.skydive))
         self.assertEqual(dry.returncode, 0, dry.stderr)
         plugin_dir = self.fake_home / ".gemini" / "config" / "plugins" / "autonomous-perfection"
+        desktop_path = self.fake_home / ".local" / "share" / "applications" / "open-skydive.desktop"
+        icon_svg_path = self.fake_home / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps" / "open-skydive.svg"
+        icon_png_path = self.fake_home / ".local" / "share" / "icons" / "hicolor" / "512x512" / "apps" / "open-skydive.png"
         self.assertFalse(plugin_dir.exists())
+        self.assertFalse(desktop_path.exists())
+        self.assertFalse(icon_svg_path.exists())
+        self.assertFalse(icon_png_path.exists())
         self.assertEqual(self.picom_conf.read_text(encoding="utf-8"), LEGACY_PICOM_SAMPLE)
 
         # 2. Full install in isolated HOME
@@ -299,6 +308,9 @@ class InstallerEndToEndTests(unittest.TestCase):
         self.assertTrue(os.access(stop_check_path, os.X_OK))
         self.assertTrue(launcher_path.is_file())
         self.assertTrue(os.access(launcher_path, os.X_OK))
+        self.assertTrue(desktop_path.is_file())
+        self.assertTrue(icon_svg_path.is_file())
+        self.assertTrue(icon_png_path.is_file())
 
         mcp_data = json.loads(mcp_cfg_path.read_text(encoding="utf-8"))
         server = mcp_data["mcpServers"]["open-skydive"]
@@ -308,6 +320,11 @@ class InstallerEndToEndTests(unittest.TestCase):
         self.assertIn(str(self.skydive), agents_path.read_text(encoding="utf-8"))
         self.assertNotIn("__SKYDIVE_DIR__", agents_path.read_text(encoding="utf-8"))
         self.assertIn(str(self.skydive), launcher_path.read_text(encoding="utf-8"))
+        desktop_text = desktop_path.read_text(encoding="utf-8")
+        self.assertIn(f"Exec={launcher_path}", desktop_text)
+        self.assertIn("Icon=open-skydive", desktop_text)
+        self.assertIn("StartupWMClass=open-skydive", desktop_text)
+        self.assertNotIn("__", desktop_text)
         self.assertIn("open-skydive", self.picom_conf.read_text(encoding="utf-8"))
         self.assertTrue((self.picom_conf.with_name("picom.conf.bak")).is_file())
 
@@ -315,11 +332,14 @@ class InstallerEndToEndTests(unittest.TestCase):
         ver = self._run_install("--verify", "--skydive-dir", str(self.skydive))
         self.assertEqual(ver.returncode, 0, ver.stderr + ver.stdout)
 
-        # 4. --uninstall cleans up plugin, launcher, and reverts picom.conf
+        # 4. --uninstall cleans up plugin, launcher, desktop entry, icons, and reverts picom.conf
         un = self._run_install("--uninstall", "--skydive-dir", str(self.skydive))
         self.assertEqual(un.returncode, 0, un.stderr + un.stdout)
         self.assertFalse(plugin_dir.exists())
         self.assertFalse(launcher_path.exists())
+        self.assertFalse(desktop_path.exists())
+        self.assertFalse(icon_svg_path.exists())
+        self.assertFalse(icon_png_path.exists())
         self.assertEqual(self.picom_conf.read_text(encoding="utf-8"), LEGACY_PICOM_SAMPLE)
 
 
