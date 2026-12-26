@@ -38,3 +38,27 @@
 ### Публикация
 - Создан публичный репозиторий: `https://github.com/B10Sreg/agy-autonomous-arch` (ветка `main`).
 - Первый `gh repo create --push` завис из-за глобального правила `url.git@github.com:.insteadof=https://github.com/` (ожидание интерактивного SSH); зависшая задача отменена, отправка выполнена неинтерактивно по HTTPS через `gh auth git-credential` (`GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0`).
+
+## 2026-12-26T10:35:30Z — Интеграция Open Skydive с меню приложений (FreeDesktop `.desktop` + иконки)
+
+### Цель
+Исправить невозможность запуска Open Skydive из меню приложений: установщик ранее создавал только CLI-лаунчер `~/.local/bin/open-skydive-desktop`, без `.desktop`-файла и иконок `hicolor`.
+
+### Выполненные действия и изменённые файлы
+- `scripts/open-skydive.desktop.tmpl` — добавлен шаблон ярлыка FreeDesktop (`Name=Open Skydive`, `Icon=open-skydive`, `StartupWMClass=open-skydive`, `Categories=Utility;Development;`).
+- `scripts/open-skydive-launch.sh` — расширен `PATH` для GUI-сессий (`/usr/local/bin:/usr/bin`) и добавлен прямой запуск `$SKYDIVE_DIR/node_modules/.bin/electron .` с fallback на `npm start`.
+- `install.sh` — установка `~/.local/share/applications/open-skydive.desktop` (с корректным экранированием пробелов/кавычек в `Exec=`) и иконок `~/.local/share/icons/hicolor/{scalable,512x512}/apps/open-skydive.{svg,png}`, обновление кэшей `update-desktop-database` и `gtk-update-icon-cache`, проверки в `--verify` (включая `desktop-file-validate`), поддержка `--dry-run` и `--uninstall`.
+- `tests/test_installer.py` — расширен e2e-тест проверкой создания/валидации/удаления `.desktop`-файла и обеих иконок.
+- `README.md` — обновлены разделы установки, запуска и удаления.
+
+### Команды проверки и результаты
+- `./scripts/verify.sh` → exit 0 (`All checks passed!`):
+  - `bash -n`, `python3 -m py_compile`, проверка отсутствия личных путей — OK
+  - `python3 -m unittest discover -s tests -v` → **Ran 5 tests in 2.545s — OK**
+
+### Коммит
+- `e556ddf` — `feat: install Open Skydive desktop entry and app icons`
+
+### Следующие шаги
+- Локально применить `./install.sh --skip-pacman --skip-desktop` и проверить `./install.sh --verify`.
+- Опционально: отправить новые коммиты в `origin/main` (по явному запросу пользователя).
